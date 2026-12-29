@@ -5,11 +5,12 @@ import android.os.Bundle;
 import android.graphics.Color;
 import android.view.Gravity;
 import android.widget.*;
-import android.view.View;
+import android.speech.tts.TextToSpeech;
 import org.json.JSONObject;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.io.*;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -18,11 +19,32 @@ public class MainActivity extends Activity {
     LinearLayout mensajes;
     EditText entrada;
     TextView estado;
+    TextToSpeech voz;
+    boolean vozLista = false;
+    String vozPendiente = null;
+
     ExecutorService executor = Executors.newSingleThreadExecutor();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        voz = new TextToSpeech(this, resultado -> {
+            if (resultado == TextToSpeech.SUCCESS) {
+                int idioma = voz.setLanguage(new Locale("es", "ES"));
+                voz.setSpeechRate(1.15f);
+
+                if (idioma != TextToSpeech.LANG_MISSING_DATA &&
+                    idioma != TextToSpeech.LANG_NOT_SUPPORTED) {
+                    vozLista = true;
+
+                    if (vozPendiente != null) {
+                        hablar(vozPendiente);
+                        vozPendiente = null;
+                    }
+                }
+            }
+        });
 
         LinearLayout pantalla = new LinearLayout(this);
         pantalla.setOrientation(1);
@@ -80,6 +102,15 @@ public class MainActivity extends Activity {
         });
     }
 
+    void hablar(String texto) {
+        if (vozLista && voz != null) {
+            voz.speak(texto, TextToSpeech.QUEUE_FLUSH, null,
+                "nexora_respuesta");
+        } else {
+            vozPendiente = texto;
+        }
+    }
+
     void mostrar(String texto, int color) {
         TextView linea = new TextView(this);
         linea.setText(texto);
@@ -113,8 +144,7 @@ public class MainActivity extends Activity {
                 salida.write(datos.toString().getBytes("UTF-8"));
                 salida.close();
 
-                InputStream respuesta =
-                    conexion.getInputStream();
+                InputStream respuesta = conexion.getInputStream();
 
                 BufferedReader lector = new BufferedReader(
                     new InputStreamReader(respuesta, "UTF-8"));
@@ -137,6 +167,7 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> {
                     mostrar("NEXORA: " + respuestaNexora, Color.WHITE);
                     estado.setText("NEXORA CONECTADA");
+                    hablar(respuestaNexora);
                 });
 
             } catch (Exception e) {
@@ -147,5 +178,14 @@ public class MainActivity extends Activity {
             }
         });
     }
-}
 
+    @Override
+    protected void onDestroy() {
+        if (voz != null) {
+            voz.stop();
+            voz.shutdown();
+        }
+        executor.shutdownNow();
+        super.onDestroy();
+    }
+}
