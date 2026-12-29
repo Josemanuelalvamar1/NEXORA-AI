@@ -1,0 +1,10 @@
+models/
+memoria.json
+.env
+*.key
+*.jks
+*.keystore
+local.properties
+.gradle/
+build/
+**/build/
