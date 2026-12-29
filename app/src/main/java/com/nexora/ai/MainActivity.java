@@ -8,6 +8,7 @@ import android.view.Gravity;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Button;
+import android.widget.Toast;
 
 public class MainActivity extends Activity {
 
@@ -44,6 +45,12 @@ public class MainActivity extends Activity {
         hablar.setText("ACTIVAR NEXORA");
         hablar.setTextSize(17);
 
+        hablar.setOnClickListener(v -> {
+            estado.setText("\n● NEXORA ACTIVADA\n\nSistema iniciado");
+            hablar.setText("NEXORA ACTIVADA");
+            Toast.makeText(this, "NEXORA está activa", Toast.LENGTH_LONG).show();
+        });
+
         pantalla.addView(titulo);
         pantalla.addView(subtitulo);
         pantalla.addView(estado);
@@ -51,10 +58,11 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams parametros =
             new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 140);
-        parametros.setMargins(20, 70, 20, 20);
 
+        parametros.setMargins(20, 70, 20, 20);
         pantalla.addView(hablar, parametros);
 
         setContentView(pantalla);
     }
 }
+
