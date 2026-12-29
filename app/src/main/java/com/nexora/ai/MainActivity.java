@@ -3,66 +3,149 @@ package com.nexora.ai;
 import android.app.Activity;
 import android.os.Bundle;
 import android.graphics.Color;
-import android.graphics.Typeface;
 import android.view.Gravity;
-import android.widget.LinearLayout;
-import android.widget.TextView;
-import android.widget.Button;
-import android.widget.Toast;
+import android.widget.*;
+import android.view.View;
+import org.json.JSONObject;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.io.*;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity {
+
+    LinearLayout mensajes;
+    EditText entrada;
+    TextView estado;
+    ExecutorService executor = Executors.newSingleThreadExecutor();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
         LinearLayout pantalla = new LinearLayout(this);
-        pantalla.setOrientation(LinearLayout.VERTICAL);
-        pantalla.setGravity(Gravity.CENTER);
-        pantalla.setPadding(35, 35, 35, 35);
+        pantalla.setOrientation(1);
+        pantalla.setPadding(25, 25, 25, 25);
         pantalla.setBackgroundColor(Color.rgb(5, 10, 25));
 
         TextView titulo = new TextView(this);
-        titulo.setText("NEXORA");
-        titulo.setTextSize(42);
-        titulo.setTextColor(Color.rgb(0, 220, 255));
-        titulo.setTypeface(Typeface.DEFAULT_BOLD);
+        titulo.setText("NEXORA AI");
+        titulo.setTextSize(34);
+        titulo.setTextColor(Color.CYAN);
         titulo.setGravity(Gravity.CENTER);
 
-        TextView subtitulo = new TextView(this);
-        subtitulo.setText("INTELLIGENCE SYSTEM");
-        subtitulo.setTextSize(13);
-        subtitulo.setTextColor(Color.WHITE);
-        subtitulo.setGravity(Gravity.CENTER);
-
-        TextView estado = new TextView(this);
-        estado.setText("\n● SISTEMA PREPARADO\n\nTu asistente personal");
-        estado.setTextSize(17);
+        estado = new TextView(this);
+        estado.setText("SISTEMA PREPARADO");
         estado.setTextColor(Color.WHITE);
         estado.setGravity(Gravity.CENTER);
 
-        Button hablar = new Button(this);
-        hablar.setText("ACTIVAR NEXORA");
-        hablar.setTextSize(17);
+        Button activar = new Button(this);
+        activar.setText("ACTIVAR NEXORA");
 
-        hablar.setOnClickListener(v -> {
-            estado.setText("\n● NEXORA ACTIVADA\n\nSistema iniciado");
-            hablar.setText("NEXORA ACTIVADA");
-            Toast.makeText(this, "NEXORA está activa", Toast.LENGTH_LONG).show();
-        });
+        ScrollView scroll = new ScrollView(this);
+        mensajes = new LinearLayout(this);
+        mensajes.setOrientation(1);
+        scroll.addView(mensajes);
+
+        entrada = new EditText(this);
+        entrada.setHint("Escribe a Nexora...");
+        entrada.setTextColor(Color.WHITE);
+        entrada.setHintTextColor(Color.GRAY);
+
+        Button enviar = new Button(this);
+        enviar.setText("ENVIAR");
 
         pantalla.addView(titulo);
-        pantalla.addView(subtitulo);
         pantalla.addView(estado);
-
-        LinearLayout.LayoutParams parametros =
-            new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 140);
-
-        parametros.setMargins(20, 70, 20, 20);
-        pantalla.addView(hablar, parametros);
+        pantalla.addView(activar);
+        pantalla.addView(scroll,
+            new LinearLayout.LayoutParams(-1, 0, 1));
+        pantalla.addView(entrada);
+        pantalla.addView(enviar);
 
         setContentView(pantalla);
+
+        activar.setOnClickListener(v -> {
+            estado.setText("CONECTANDO CON QWEN3...");
+            enviarMensaje("Hola Nexora, preséntate.");
+        });
+
+        enviar.setOnClickListener(v -> {
+            String texto = entrada.getText().toString().trim();
+            if (!texto.isEmpty()) {
+                entrada.setText("");
+                enviarMensaje(texto);
+            }
+        });
+    }
+
+    void mostrar(String texto, int color) {
+        TextView linea = new TextView(this);
+        linea.setText(texto);
+        linea.setTextColor(color);
+        linea.setTextSize(16);
+        linea.setPadding(8, 12, 8, 12);
+        mensajes.addView(linea);
+    }
+
+    void enviarMensaje(String texto) {
+        mostrar("TÚ: " + texto, Color.CYAN);
+        estado.setText("NEXORA ESTÁ PENSANDO...");
+
+        executor.execute(() -> {
+            try {
+                URL url = new URL("http://127.0.0.1:8081/chat");
+                HttpURLConnection conexion =
+                    (HttpURLConnection) url.openConnection();
+
+                conexion.setRequestMethod("POST");
+                conexion.setConnectTimeout(10000);
+                conexion.setReadTimeout(190000);
+                conexion.setDoOutput(true);
+                conexion.setRequestProperty(
+                    "Content-Type", "application/json");
+
+                JSONObject datos = new JSONObject();
+                datos.put("message", texto);
+
+                OutputStream salida = conexion.getOutputStream();
+                salida.write(datos.toString().getBytes("UTF-8"));
+                salida.close();
+
+                InputStream respuesta =
+                    conexion.getInputStream();
+
+                BufferedReader lector = new BufferedReader(
+                    new InputStreamReader(respuesta, "UTF-8"));
+
+                StringBuilder resultado = new StringBuilder();
+                String linea;
+
+                while ((linea = lector.readLine()) != null) {
+                    resultado.append(linea);
+                }
+
+                lector.close();
+                conexion.disconnect();
+
+                JSONObject json =
+                    new JSONObject(resultado.toString());
+
+                String respuestaNexora = json.getString("response");
+
+                runOnUiThread(() -> {
+                    mostrar("NEXORA: " + respuestaNexora, Color.WHITE);
+                    estado.setText("NEXORA CONECTADA");
+                });
+
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    estado.setText("ERROR DE CONEXIÓN");
+                    mostrar("ERROR: " + e.getMessage(), Color.RED);
+                });
+            }
+        });
     }
 }
 
