@@ -114,7 +114,7 @@ public class MainActivity extends Activity {
 
     void hablar(String texto) {
         if (vozLista && voz != null) {
-            voz.speak(texto, TextToSpeech.QUEUE_FLUSH, null,
+            voz.speak(texto.replaceAll("(?i)NEXORA", "Néxora"), TextToSpeech.QUEUE_FLUSH, null,
                 "nexora_respuesta");
         } else {
             vozPendiente = texto;
