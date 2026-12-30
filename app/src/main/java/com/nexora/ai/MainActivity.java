@@ -32,6 +32,16 @@ public class MainActivity extends Activity {
         voz = new TextToSpeech(this, resultado -> {
             if (resultado == TextToSpeech.SUCCESS) {
                 int idioma = voz.setLanguage(new Locale("es", "ES"));
+                if (voz.getVoices() != null) {
+                    for (android.speech.tts.Voice v : voz.getVoices()) {
+                        String nombre = v.getName().toLowerCase();
+                        if (v.getLocale().equals(new Locale("es", "ES")) &&
+                            (nombre.contains("female") || nombre.contains("eef") || nombre.contains("woman"))) {
+                            voz.setVoice(v);
+                            break;
+                        }
+                    }
+                }
                 voz.setSpeechRate(1.15f);
 
                 if (idioma != TextToSpeech.LANG_MISSING_DATA &&
