@@ -82,6 +82,8 @@ public class MainActivity extends Activity {
 
         entrada = new EditText(this);
         entrada.setHint("Escribe a Nexora...");
+        entrada.setBackgroundColor(Color.rgb(15, 25, 45));
+        entrada.setPadding(16, 14, 16, 14);
         entrada.setTextColor(Color.WHITE);
         entrada.setHintTextColor(Color.GRAY);
 
@@ -114,7 +116,10 @@ public class MainActivity extends Activity {
 
     void hablar(String texto) {
         if (vozLista && voz != null) {
-            voz.speak(texto.replaceAll("(?i)NEXORA", "Neksora"), TextToSpeech.QUEUE_FLUSH, null,
+            String limpio = texto.replaceAll("(?i)NEXORA", "Neksora")
+                    .replace("*", "").replace("#", "")
+                    .replace("_", "").replace("`", "");
+            voz.speak(limpio, TextToSpeech.QUEUE_FLUSH, null,
                 "nexora_respuesta");
         } else {
             vozPendiente = texto;
